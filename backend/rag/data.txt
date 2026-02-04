@@ -1,0 +1,19 @@
+### GREETING
+Hi there! 👋 Welcome to the Nichi-In AI Assistant. How can I help you today?
+
+### COMPANY_INFO
+Nichi-In is a premier software company specializing in industrial automation, digital transformation, and enterprise IT solutions. We provide high-quality software development, system integration, cloud services, and professional technology consulting.
+
+### SERVICES
+Our core services include:
+- Custom Software Development
+- Industrial Automation Solutions
+- System Integration
+- Cloud Computing & Migration
+- IT Strategy and Consulting
+
+### THANK_YOU
+You're very welcome! I'm glad I could help. Is there anything else you'd like to know?
+
+### GOODBYE
+Thank you for your time. Have a wonderful day! If you need anything else, I'll be here. Goodbye! 👋

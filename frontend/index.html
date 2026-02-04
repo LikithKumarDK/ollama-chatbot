@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nichi-In AI Assistant</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        .chat-container {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: bottom right;
+        }
+
+        .chat-container.hidden {
+            display: none;
+            opacity: 0;
+            transform: scale(0.8) translateY(20px);
+        }
+
+        .chat-container.show {
+            display: flex;
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        /* Custom Scrollbar */
+        #messages::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        #messages::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        #messages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        #messages::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Message Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .msg-animate {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        /* Typing Dots Animation */
+        .dot {
+            width: 6px;
+            height: 6px;
+            background-color: #6366f1;
+            border-radius: 50%;
+            display: inline-block;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1.0);
+            }
+        }
+
+        /* Gradient & Glassmorphism */
+        .glass-header {
+            background: rgba(79, 70, 229, 0.9);
+            backdrop-filter: blur(10px);
+        }
+
+        .user-bubble {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border-radius: 20px 20px 4px 20px;
+        }
+
+        .assistant-bubble {
+            background: white;
+            border-radius: 20px 20px 20px 4px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+
+    <!-- Floating Action Button -->
+    <button onclick="toggleChat()"
+        class="fixed bottom-6 right-6 w-16 h-16 rounded-full bg-indigo-600 text-white
+         shadow-2xl text-3xl flex items-center justify-center hover:bg-indigo-700 hover:scale-110 active:scale-95 transition-all z-50">
+        <span id="chatIcon">💬</span>
+    </button>
+
+    <!-- Chat Container -->
+    <div id="chatBox"
+        class="hidden fixed bottom-0 sm:bottom-24 right-0 sm:right-6 w-full sm:w-[400px] h-[100dvh] sm:h-[600px] max-h-screen sm:max-h-[calc(100vh-120px)] bg-white sm:rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] flex flex-col overflow-hidden chat-container z-50 border border-slate-100">
+
+        <!-- Header -->
+        <div class="glass-header text-white px-6 py-5 flex justify-between items-center shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-md">
+                    <span class="text-xl">🤖</span>
+                </div>
+                <div>
+                    <div class="font-bold text-lg leading-tight">AI Assistant</div>
+                    <div class="text-xs text-indigo-100 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-green-400"></span> Online
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="clearChat()" title="Clear Conversation"
+                    class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                    </svg>
+                </button>
+                <button onclick="toggleChat()"
+                    class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition-colors">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- Messages Area -->
+        <div id="messages" class="flex-1 p-6 space-y-4 overflow-y-auto bg-slate-50/50">
+            <!-- Initial Welcome Message -->
+            <div class="flex items-start gap-3 msg-animate">
+                <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs shrink-0 mt-1">
+                    AI
+                </div>
+                <div
+                    class="assistant-bubble px-4 py-3 text-sm text-slate-700 max-w-[85%] border border-slate-100 break-words">
+                    Hello 👋 I'm your Nichi-In assistant. How can I help you today?
+                </div>
+            </div>
+        </div>
+
+        <!-- Typing Indicator Container -->
+        <div id="typingArea" class="px-6 py-2 hidden">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs shrink-0">
+                    AI
+                </div>
+                <div class="flex gap-1 items-center bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 bg-white border-t border-slate-100">
+            <div class="relative flex items-center gap-2">
+                <input id="input"
+                    class="flex-1 bg-slate-100 px-5 py-3 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all placeholder:text-slate-400"
+                    placeholder="Ask about Nichi-In..." onkeypress="handleKey(event)" />
+                <button onclick="sendMessage()"
+                    class="bg-indigo-600 text-white p-3 rounded-xl hover:bg-indigo-700 shadow-lg shadow-indigo-200 active:scale-95 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-[10px] text-center text-slate-400 mt-3 font-medium">Powered by Nichi-In AI • Phi-3</p>
+        </div>
+
+    </div>
+
+    <script>
+        let isChatOpen = false;
+
+        async function clearChat() {
+            if (!confirm("Are you sure you want to clear the conversation?")) return;
+
+            try {
+                // Clear on backend
+                await fetch("http://localhost:5002/clear-history", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ sessionId: "user-default" })
+                });
+
+                // Clear on frontend
+                const messagesContainer = document.getElementById("messages");
+                messagesContainer.innerHTML = `
+                    <div class="flex items-start gap-3 msg-animate">
+                        <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs shrink-0 mt-1">
+                            AI
+                        </div>
+                        <div class="assistant-bubble px-4 py-3 text-sm text-slate-700 max-w-[85%] border border-slate-100 break-words">
+                            Conversation cleared 🧹. How can I help you now?
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                console.error("Failed to clear history:", err);
+            }
+        }
+
+        function toggleChat() {
+            const box = document.getElementById("chatBox");
+            const icon = document.getElementById("chatIcon");
+            isChatOpen = !isChatOpen;
+
+            if (isChatOpen) {
+                box.classList.remove("hidden");
+                setTimeout(() => box.classList.add("show"), 10);
+                icon.innerText = "✕";
+                document.body.style.overflow = "hidden"; // Prevent scrolling when chat is open on mobile
+            } else {
+                box.classList.remove("show");
+                document.body.style.overflow = "";
+                setTimeout(() => {
+                    box.classList.add("hidden");
+                    icon.innerText = "💬";
+                }, 400);
+            }
+        }
+
+        function handleKey(e) {
+            if (e.key === "Enter") sendMessage();
+        }
+
+        function addMessage(text, from) {
+            const messagesContainer = document.getElementById("messages");
+            const wrapper = document.createElement("div");
+            wrapper.className = `flex items-start gap-3 msg-animate ${from === "user" ? "justify-end" : ""}`;
+
+            const contentHtml = from === "user"
+                ? `
+                    <div class="user-bubble px-4 py-3 text-sm text-white max-w-[85%] shadow-md break-words">
+                        ${text}
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-slate-300 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-1">
+                        YOU
+                    </div>
+                `
+                : `
+                    <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] font-bold shrink-0 mt-1">
+                        AI
+                    </div>
+                    <div class="assistant-bubble px-4 py-3 text-sm text-slate-700 max-w-[85%] border border-slate-100 flex items-center gap-2 break-words">
+                        <span id="current-typing-msg"></span>
+                    </div>
+                `;
+
+            wrapper.innerHTML = contentHtml;
+            messagesContainer.appendChild(wrapper);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            if (from === "bot") {
+                typeWriterEffect(text, wrapper.querySelector("#current-typing-msg"));
+            }
+        }
+
+        function typeWriterEffect(text, element) {
+            let i = 0;
+            element.id = ""; // Remove ID to avoid duplicates
+
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    const container = document.getElementById("messages");
+                    container.scrollTop = container.scrollHeight;
+                    setTimeout(type, 15); // Adjust speed here
+                }
+            }
+            type();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("input");
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = "";
+            addMessage(text, "user");
+
+            const typingArea = document.getElementById("typingArea");
+            typingArea.classList.remove("hidden");
+            const messages = document.getElementById("messages");
+            messages.scrollTop = messages.scrollHeight;
+
+            try {
+                const res = await fetch("http://localhost:5002/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: text,
+                        sessionId: "user-default"
+                    })
+                });
+
+                const data = await res.json();
+                typingArea.classList.add("hidden");
+                addMessage(data.reply, "bot");
+
+            } catch (err) {
+                typingArea.classList.add("hidden");
+                addMessage("I'm having trouble connecting to my brain right now. Please try again soon.", "bot");
+            }
+        }
+    </script>
+
+</body>
+
+</html>
